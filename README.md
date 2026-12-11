@@ -1,5 +1,7 @@
 ## 1 Docs - https://trino.io/docs/current/functions/ai.html
 
+> **Версии и зависимости:** [versions.md](./versions.md)
+
 ```
 SELECT llm.ai.ai_gen('Trino');
        └──┬──┘ └┬┘ └──┬───┘

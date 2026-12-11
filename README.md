@@ -1,4 +1,4 @@
-**Docs** - **https://trino.io/docs/current/functions/ai.html**
+## 1 Docs - https://trino.io/docs/current/functions/ai.html
 
 ```
 SELECT llm.ai.ai_gen('Trino');

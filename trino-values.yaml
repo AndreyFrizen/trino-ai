@@ -1,0 +1,48 @@
+server:
+  workers: 1
+  config:
+    properties:
+      query.max-memory: 2GB
+      query.max-memory-per-node: 1GB
+      sql.path: llm.ai
+
+coordinator:
+  jvm:
+    maxHeapSize: 2G
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+worker:
+  jvm:
+    maxHeapSize: 2G
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      cpu: "1"
+      memory: 2Gi
+
+catalogs:
+  tpch: |
+    connector.name=tpch
+    tpch.splits-per-node=4
+  llm: |
+    connector.name=ai
+    ai.provider=openai
+    ai.model=qwen2.5-coder:1.5b
+    ai.openai.endpoint=http://172.18.0.1:11434
+    ai.openai.api-key=ollama
+
+image:
+  tag: "484"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080

@@ -8,7 +8,7 @@ SELECT llm.ai.ai_gen('Trino');
 
 LLM всегда работает **вне** Trino — Trino только оркестрирует вызовы.
 
-### Встроенные функций
+### Internal Func
 
 | Функция | Сигнатура | Что делает |
 |---------|-----------|-----------|
@@ -22,16 +22,16 @@ LLM всегда работает **вне** Trino — Trino только орк
 
 ---
 
-## 2. Архитектура стенда
+## 2 Stand
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  Trino CLI / DBeaver / Web UI (http://localhost:8080)        │
 └──────────────────────────┬───────────────────────────────────┘
-                           │ Trino client protocol (HTTP)
+                           │ HTTP
                            ▼
 ┌──────────────────────────────────────────────────────────────┐
-│  Coordinator (pod)                                           │
+│  Coordinator                                                 │
 │  - парсит SQL, строит план                                   │
 │  - AI-функция → TableScan[ai | ai_gen]                       │
 │  - раздаёт splits worker'ам                                  │
@@ -39,100 +39,93 @@ LLM всегда работает **вне** Trino — Trino только орк
                            │ Trino internal protocol
                            ▼
 ┌──────────────────────────────────────────────────────────────┐
-│  Worker (pod)                                                │
+│  Worker                                                      │
 │  - получает split с промптом                                 │
 │  - HTTP POST → http://172.18.0.1:11434/v1/chat/completions   │
-│    (OpenAI-compatible формат)                                │
 └──────────────────────────┬───────────────────────────────────┘
-                           │ HTTP (docker bridge network)
+                           │ HTTP 
                            ▼
 ┌──────────────────────────────────────────────────────────────┐
-│  Ollama (на хосте, 0.0.0.0:11434)                            │
+│  Ollama                                                      │
 │  - модель qwen2.5-coder:1.5b                                 │
-│  - инференс на CPU, данные не покидают машину                │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-**Ключевая идея:** worker — обычный Java-процесс, который делает HTTP POST в формате OpenAI. Никакой магии. Именно поэтому можно подставить любой OpenAI-совместимый эндпоинт.
+---
+
+### 3.1 Ollama
+
+```bash
+    curl -fsSL https://ollama.com/install.sh | sh
+    ollama pull qwen2.5-coder:1.5b
+```
+
+### 3.2 Kind-cluster
+
+```bash
+    kind create cluster --name trino-ai
+    kubectl config use-context kind-trino-ai
+```
+
+### 3.3 Namespace
+
+```bash
+    kubectl create namespace trino-ai
+```
+
+### 3.4 Deploy
+
+```bash
+    helm install my-trino trino/trino -n trino-ai -f trino-values.yaml
+    kubectl get pods -n trino-demo
+```
+
+### 3.5 Port Forward
+
+```bash
+    kubectl port-forward -n trino-demo svc/my-trino-trino 8080:8080
+```
+
+Выбрасывается на http://localhost:8080
 
 ---
 
-### 3.2. Ollama
+## 4 Example
 
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-ollama pull qwen2.5-coder:1.5b
-```
-
-[Service]
-Environment="OLLAMA_HOST=0.0.0.0:11434"
-
-### 3.3. Kind-кластер
-
-```bash
-kind create cluster --name trino-ai
-kubectl config use-context kind-trino-ai
-```
-
-### 3.4. Namespace
-
-```bash
-kubectl create namespace trino-demo
-```
-
-### 3.7. Деплой
-
-```bash
-helm install my-trino trino/trino -n trino-demo -f trino-values.yaml
-kubectl get pods -n trino-demo -w   # ждём 1/1 Running
-```
-
-### 3.8. Подключение
-
-```bash
-kubectl port-forward -n trino-demo svc/my-trino-trino 8080:8080
-```
-
----
-
-## 4. Проверка и примеры
-
-### 4.1. Базовая проверка
+### 4.1 Basic
 
 ```sql
 SHOW CATALOGS;
--- llm, system, tpcds, tpch
 
 SHOW FUNCTIONS FROM llm.ai;
--- 7 функций
 ```
 
-### 4.2. AI-функции
+### 4.2 AI-функции
 
 ```sql
--- Генерация
+-- Generation
 SELECT llm.ai.ai_gen('Назови 3 факта о Trino');
 
--- Тональность
+-- Analyze sentiment
 SELECT llm.ai.ai_analyze_sentiment('I love Trino');
 
--- Классификация
+-- Classify
 SELECT llm.ai.ai_classify('Buy now!', ARRAY['spam', 'not spam']);
 
--- Извлечение сущностей
+-- Extract objects
 SELECT llm.ai.ai_extract('John is 25 years old', ARRAY['name', 'age']);
 
--- Маскирование PII
+-- Mask PII
 SELECT llm.ai.ai_mask(
     'Contact me at 555-1234 or visit 123 Main St.',
     ARRAY['phone', 'address']
 );
 
--- Перевод
+-- Translate
 SELECT llm.ai.ai_translate('I like trino', 'ru');
 ```
 
-### 4.3. Обогащение данных из tpch
+### 4.3 Analyze
 
 ```sql
 SELECT
@@ -144,8 +137,7 @@ WHERE o_comment IS NOT NULL AND o_comment <> ''
 LIMIT 5;
 ```
 
-### 4.4. Материализация результата
-
+### 4.4 Materialization
 ```sql
 CREATE TABLE tpch.tiny.analyzed_orders AS
 SELECT

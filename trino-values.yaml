@@ -35,13 +35,9 @@ catalogs:
   llm: |
     connector.name=ai
     ai.provider=openai
-    ai.model=qwen2.5-coder:1.5b
+    ai.model=qwen2.5:1.5b
     ai.openai.endpoint=http://172.18.0.1:11434
     ai.openai.api-key=ollama
-
-image:
-  tag: "484"
-  pullPolicy: IfNotPresent
 
 service:
   type: ClusterIP

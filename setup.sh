@@ -18,3 +18,5 @@ helm install $RELEASE trino/trino -n $NS -f trino-values.yaml
 kubectl get pods -n $NS -w
 
 kubectl port-forward -n $NS svc/$RELEASE-trino 8080:8080
+
+(cd go-app && go run .) & echo "AI UI:    http://localhost:8081"

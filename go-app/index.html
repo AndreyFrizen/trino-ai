@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trino AI — сценарии</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a2129; --border:#2d3742; --text:#e6edf3; --muted:#8b98a5; --accent:#e83e8c; --ok:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; }
+  header .ver { color:var(--muted); font-size:13px; }
+  main { max-width:960px; margin:0 auto; padding:24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; cursor:pointer; transition:.15s; }
+  .card:hover { border-color:var(--accent); }
+  .card.active { border-color:var(--accent); box-shadow:0 0 0 2px rgba(232,62,140,.25); }
+  .card h3 { margin:0 0 6px; font-size:15px; }
+  .card p { margin:0; color:var(--muted); font-size:12.5px; line-height:1.4; }
+  .card code { color:var(--accent); font-size:11.5px; }
+  .panel { margin-top:20px; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:6px; }
+  input[type=text] { width:100%; padding:10px 12px; background:#0d1117; border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:14px; }
+  .row { display:flex; gap:10px; margin-top:12px; }
+  button { padding:10px 18px; border:none; border-radius:8px; background:var(--accent); color:#fff; font-size:14px; cursor:pointer; font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  pre { background:#0d1117; border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; font-size:13px; white-space:pre-wrap; word-break:break-word; }
+  .sql { color:var(--muted); font-size:12px; margin-top:10px; }
+  .err { color:#f85149; }
+  .ok { color:var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐰 Trino AI</h1>
+  <span class="ver">Ollama · qwen2.5-coder:1.5b · localhost:8080</span>
+</header>
+<main>
+  <div class="grid" id="scenarios"></div>
+
+  <div class="panel">
+    <label id="lblInput">Вход</label>
+    <input type="text" id="input" placeholder="выберите сценарий">
+    <div class="row">
+      <button id="run" disabled>Запросить Trino</button>
+    </div>
+    <div class="sql" id="sql"></div>
+    <pre id="out">—</pre>
+  </div>
+</main>
+
+<script>
+const scenarios = [
+  {id:"gen",       name:"ai_gen",              desc:"Генерация текста по промпту",                ph:"Назови 3 факта о Trino"},
+  {id:"sentiment", name:"ai_analyze_sentiment",desc:"Тональность: positive/negative/neutral/mixed",ph:"I love Trino"},
+  {id:"classify",  name:"ai_classify",         desc:"Классификация по меткам. Формат: 'текст|a,b'",ph:"Buy now!|spam,not spam"},
+  {id:"extract",   name:"ai_extract",          desc:"Извлечение сущностей. Формат: 'текст|a,b'",  ph:"John is 25 years old|name,age"},
+  {id:"mask",      name:"ai_mask",             desc:"Маскирование PII. Формат: 'текст|a,b'",      ph:"Call 555-1234 or visit 123 Main St|phone,address"},
+  {id:"translate", name:"ai_translate",        desc:"Перевод. Формат: 'текст|lang'",              ph:"I like coffee|ru"},
+  {id:"tpch",      name:"tpch + sentiment",    desc:"Анализ реальных данных tpch через AI",       ph:"(вход не нужен)"},
+];
+
+let active = null;
+const grid = document.getElementById("scenarios");
+const inp  = document.getElementById("input");
+const out  = document.getElementById("out");
+const sqlEl= document.getElementById("sql");
+const run  = document.getElementById("run");
+const lbl  = document.getElementById("lblInput");
+
+scenarios.forEach(s => {
+  const c = document.createElement("div");
+  c.className = "card";
+  c.innerHTML = `<h3>${s.name}</h3><p>${s.desc}</p>`;
+  c.onclick = () => {
+    document.querySelectorAll(".card").forEach(x=>x.classList.remove("active"));
+    c.classList.add("active");
+    active = s;
+    inp.placeholder = s.ph;
+    inp.value = s.ph;
+    run.disabled = false;
+    lbl.textContent = s.id==="tpch" ? "Вход (не требуется)" : "Вход";
+    out.textContent = "—"; sqlEl.textContent = "";
+  };
+  grid.appendChild(c);
+});
+
+async function call() {
+  if (!active) return;
+  run.disabled = true;
+  out.className = ""; out.textContent = "выполняется…";
+  const url = `/ai?scenario=${active.id}&input=${encodeURIComponent(inp.value)}`;
+  try {
+    const r = await fetch(url);
+    const j = await r.json();
+    if (j.error) {
+      out.className = "err";
+      out.textContent = "Ошибка: " + j.error + (j.sql ? "\nSQL: " + j.sql : "");
+    } else {
+      out.className = "ok";
+      out.textContent = JSON.stringify(j.rows, null, 2);
+      sqlEl.textContent = "SQL → " + j.sql;
+    }
+  } catch (e) {
+    out.className = "err";
+    out.textContent = "network: " + e.message;
+  } finally {
+    run.disabled = false;
+  }
+}
+run.onclick = call;
+inp.addEventListener("keydown", e => { if (e.key === "Enter") call(); });
+</script>
+</body>
+</html>

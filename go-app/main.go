@@ -60,9 +60,9 @@ func buildSQL(scenario, input string) (string, error) {
 		}
 		return "SELECT llm.ai.ai_mask('" + esc(p[0]) + "', " + arr(p[1]) + ") AS result", nil
 	case "tpch":
-		return "SELECT o_orderkey, o_comment, " +
-			"llm.ai.ai_analyze_sentiment(o_comment) AS sentiment " +
-			"FROM tpch.tiny.orders WHERE o_comment <> '' LIMIT 5", nil
+		return "SELECT orderkey, comment, " +
+			"llm.ai.ai_analyze_sentiment(comment) AS sentiment " +
+			"FROM tpch.tiny.orders WHERE comment <> '' LIMIT 5", nil
 	default:
 		return "", badInput{"неизвестный сценарий: " + scenario}
 	}

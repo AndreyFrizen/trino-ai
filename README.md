@@ -126,3 +126,35 @@ SELECT llm.ai.ai_mask(
 -- Translate
 SELECT llm.ai.ai_translate('I like trino', 'ru');
 ```
+
+## 5 Пробросы моделей по функциям
+
+```
+  catalogs:
+  # Test 
+    tpch: |
+    connector.name=tpch
+    tpch.splits-per-node=4
+
+  # LLM 1
+    llm_1: |
+      connector.name=ai
+      ai.provider=openai
+      ai.model=qwen2.5:3b
+      ai.openai.endpoint=http://172.18.0.1:11434
+      ai.openai.api-key=ollama
+
+      # example
+      ai.classify.model=llm_1
+
+  # LLM 2
+    llm_2: |
+      connector.name=ai
+      ai.provider=openai
+      ai.model=gpt-4o-mini
+      ai.openai.endpoint=https://api.openai.com
+      ai.openai.api-key=***
+      
+      # example
+      ai.analyze-sentiment.model=llm_2
+```

@@ -126,27 +126,3 @@ SELECT llm.ai.ai_mask(
 -- Translate
 SELECT llm.ai.ai_translate('I like trino', 'ru');
 ```
-
-### 4.3 Analyze
-
-```sql
-SELECT
-    o_comment,
-    llm.ai.ai_analyze_sentiment(o_comment) AS sentiment,
-    llm.ai.ai_translate(o_comment, 'ru')   AS translation
-FROM tpch.tiny.orders
-WHERE o_comment IS NOT NULL AND o_comment <> ''
-LIMIT 5;
-```
-
-### 4.4 Materialization
-```sql
-CREATE TABLE tpch.tiny.analyzed_orders AS
-SELECT
-    o_orderkey,
-    o_comment,
-    llm.ai.ai_analyze_sentiment(o_comment) AS sentiment
-FROM tpch.tiny.orders
-WHERE o_comment IS NOT NULL
-LIMIT 10;
-```

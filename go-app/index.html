@@ -34,7 +34,7 @@
 <body>
 <header>
   <h1>🐰 Trino AI</h1>
-  <span class="ver">Ollama · qwen2.5-coder:1.5b · localhost:8080</span>
+  <span class="ver">Ollama · qwen2.5:1.5b · localhost:8080</span>
 </header>
 <main>
   <div class="grid" id="scenarios"></div>
@@ -52,13 +52,14 @@
 
 <script>
 const scenarios = [
-  {id:"gen",       name:"ai_gen",              desc:"Генерация текста по промпту",                ph:"Назови 3 факта о Trino"},
-  {id:"sentiment", name:"ai_analyze_sentiment",desc:"Тональность: positive/negative/neutral/mixed",ph:"I love Trino"},
-  {id:"classify",  name:"ai_classify",         desc:"Классификация по меткам. Формат: 'текст|a,b'",ph:"Buy now!|spam,not spam"},
-  {id:"extract",   name:"ai_extract",          desc:"Извлечение сущностей. Формат: 'текст|a,b'",  ph:"John is 25 years old|name,age"},
-  {id:"mask",      name:"ai_mask",             desc:"Маскирование PII. Формат: 'текст|a,b'",      ph:"Call 555-1234 or visit 123 Main St|phone,address"},
-  {id:"translate", name:"ai_translate",        desc:"Перевод. Формат: 'текст|lang'",              ph:"I like coffee|ru"},
-  {id:"tpch",      name:"tpch + sentiment",    desc:"Анализ реальных данных tpch через AI",       ph:"(вход не нужен)"},
+  {id:"gen",       name:"ai_gen",              desc:"Генерирует текст по подсказке. Пример: 'Distributed SQL query engine.'",          ph:"Describe Trino in a few words"},
+  {id:"sentiment", name:"ai_analyze_sentiment",desc:"Анализирует настроение. Возвращает: positive / negative / neutral / mixed",     ph:"I love Trino"},
+  {id:"classify",  name:"ai_classify",         desc:"Классифицирует текст по меткам. Формат: 'текст|метка1,метка2'",                 ph:"Buy now!|spam,not spam"},
+  {id:"extract",   name:"ai_extract",          desc:"Извлекает значения по меткам. Возвращает map. Формат: 'текст|метка1,метка2'",   ph:"John is 25 years old|name,age"},
+  {id:"grammar",   name:"ai_fix_grammar",      desc:"Исправляет грамматические ошибки",                                              ph:"I are happy. What you doing?"},
+  {id:"mask",      name:"ai_mask",             desc:"Маскирует PII (телефон, адрес и т.д.) → [MASKED]. Формат: 'текст|тип1,тип2'",  ph:"Contact me at 555-1234 or visit us at 123 Main St.|phone,address"},
+  {id:"translate", name:"ai_translate",        desc:"Переводит текст на указанный язык. Формат: 'текст|язык'",                       ph:"I like coffee|es"},
+  {id:"tpch",      name:"tpch + sentiment",    desc:"Анализ реальных данных tpch.orders через AI",                                   ph:"(вход не нужен)"},
 ];
 
 let active = null;
@@ -78,7 +79,7 @@ scenarios.forEach(s => {
     c.classList.add("active");
     active = s;
     inp.placeholder = s.ph;
-    inp.value = s.ph;
+    inp.value = (s.id==="tpch") ? "" : s.ph;
     run.disabled = false;
     lbl.textContent = s.id==="tpch" ? "Вход (не требуется)" : "Вход";
     out.textContent = "—"; sqlEl.textContent = "";

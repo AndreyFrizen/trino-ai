@@ -35,12 +35,6 @@ func buildSQL(scenario, input string) (string, error) {
 		return "SELECT llm.ai.ai_gen('" + esc(input) + "') AS result", nil
 	case "sentiment":
 		return "SELECT llm.ai.ai_analyze_sentiment('" + esc(input) + "') AS result", nil
-	case "translate":
-		p := strings.SplitN(input, "|", 2)
-		if len(p) != 2 {
-			return "", badInput{"translate: ждём 'текст|lang'"}
-		}
-		return "SELECT llm.ai.ai_translate('" + esc(p[0]) + "', '" + esc(p[1]) + "') AS result", nil
 	case "classify":
 		p := strings.SplitN(input, "|", 2)
 		if len(p) != 2 {
@@ -53,12 +47,20 @@ func buildSQL(scenario, input string) (string, error) {
 			return "", badInput{"extract: ждём 'текст|a,b'"}
 		}
 		return "SELECT llm.ai.ai_extract('" + esc(p[0]) + "', " + arr(p[1]) + ") AS result", nil
+	case "grammar":
+		return "SELECT llm.ai.ai_fix_grammar('" + esc(input) + "') AS result", nil
 	case "mask":
 		p := strings.SplitN(input, "|", 2)
 		if len(p) != 2 {
 			return "", badInput{"mask: ждём 'текст|a,b'"}
 		}
 		return "SELECT llm.ai.ai_mask('" + esc(p[0]) + "', " + arr(p[1]) + ") AS result", nil
+	case "translate":
+		p := strings.SplitN(input, "|", 2)
+		if len(p) != 2 {
+			return "", badInput{"translate: ждём 'текст|lang'"}
+		}
+		return "SELECT llm.ai.ai_translate('" + esc(p[0]) + "', '" + esc(p[1]) + "') AS result", nil
 	case "tpch":
 		return "SELECT orderkey, comment, " +
 			"llm.ai.ai_analyze_sentiment(comment) AS sentiment " +

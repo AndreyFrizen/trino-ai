@@ -32,6 +32,7 @@ catalogs:
   tpch: |
     connector.name=tpch
     tpch.splits-per-node=4
+# Модель llm определяется в ai.model. Список доступных моделей в официальной документации Trino. Все доступные флаги находятся там же. Поддерживает проброс моделей по функциям
   llm: |
     connector.name=ai
     ai.provider=openai
